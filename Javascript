@@ -1,0 +1,73 @@
+const express = require('express');
+const nodemailer = require('nodemailer');
+const bodyParser = require('body-parser');
+
+const app = express();
+const PORT = 3000;
+
+// Middleware to parse form data
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// Serve a simple HTML form
+app.get('/', (req, res) => {
+    res.send(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Contact Form</title>
+            <style>
+                body { font-family: sans-serif; padding: 20px; }
+                form { max-width: 400px; margin: auto; }
+                input, textarea { width: 100%; margin-bottom: 10px; padding: 8px; }
+                button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+            </style>
+        </head>
+        <body>
+            <form action="/send-email" method="POST">
+                <h2>Send a Message</h2>
+                <label>Recipient Email:</label>
+                <input type="email" name="to" required placeholder="recipient@example.com">
+                <label>Message:</label>
+                <textarea name="message" required placeholder="Your message here..."></textarea>
+                <button type="submit">Send Email</button>
+            </form>
+        </body>
+        </html>
+    `);
+});
+
+// Handle the form submission
+app.post('/send-email', async (req, res) => {
+    const { to, message } = req.body;
+
+    // Configure the transporter (Use environment variables for credentials in production)
+    // This example uses a placeholder SMTP configuration
+    const transporter = nodemailer.createTransport({
+        host: 'smtp.example.com', // Replace with your SMTP provider
+        port: 587,
+        secure: false, 
+        auth: {
+            user: 'your_username', // Replace with your SMTP username
+            pass: 'your_password'  // Replace with your SMTP password
+        }
+    });
+
+    try {
+        await transporter.sendMail({
+            from: '"My App" <noreply@example.com>', // Sender address
+            to: to, // List of receivers
+            subject: "New Message from Web Form", // Subject line
+            text: message, // Plain text body
+        });
+
+        console.log(`Email sent successfully to ${to}`);
+        res.send('<h1>Email Sent Successfully!</h1><a href="/">Go back</a>');
+    } catch (error) {
+        console.error("Error sending email:", error);
+        res.status(500).send('<h1>Error sending email. Check server logs.</h1>');
+    }
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
